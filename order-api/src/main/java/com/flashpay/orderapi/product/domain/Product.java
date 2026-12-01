@@ -3,6 +3,8 @@ package com.flashpay.orderapi.product.domain;
 import java.time.LocalDateTime;
 
 import com.flashpay.orderapi.global.entity.BaseTimeEntity;
+import com.flashpay.orderapi.global.exception.BusinessException;
+import com.flashpay.orderapi.global.exception.ErrorCode;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -73,5 +75,16 @@ public class Product extends BaseTimeEntity {
             return ProductSaleStatus.SOLD_OUT;
         }
         return ProductSaleStatus.ON_SALE;
+    }
+
+    // 재고 검사와 차감을 한 메서드에서 해야 "검사는 통과했는데 차감 시점엔 부족" 같은 틈이 안 생긴다
+    public void decreaseStock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("차감 수량은 1 이상이어야 합니다.");
+        }
+        if (stockQuantity < quantity) {
+            throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+        }
+        this.stockQuantity -= quantity;
     }
 }
