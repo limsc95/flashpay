@@ -84,6 +84,13 @@ public class Order extends BaseTimeEntity {
         this.status = OrderStatus.CANCELED;
     }
 
+    // 같은 멱등성 키로 들어온 요청이 처음 요청과 같은 내용인지 확인
+    public boolean isSameRequest(Long memberId, Long productId, int quantity) {
+        return this.memberId.equals(memberId)
+                && this.productId.equals(productId)
+                && this.quantity == quantity;
+    }
+
     private void requireStatus(OrderStatus expected) {
         if (this.status != expected) {
             throw new IllegalStateException(

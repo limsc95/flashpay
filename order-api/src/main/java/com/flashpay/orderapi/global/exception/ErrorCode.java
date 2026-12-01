@@ -18,7 +18,10 @@ public enum ErrorCode {
 
     // 409: 요청은 맞는데 지금 상품 상태 때문에 처리할 수 없음
     PRODUCT_NOT_ON_SALE(HttpStatus.CONFLICT, "아직 판매가 시작되지 않은 상품입니다."),
-    OUT_OF_STOCK(HttpStatus.CONFLICT, "재고가 부족합니다.");
+    OUT_OF_STOCK(HttpStatus.CONFLICT, "재고가 부족합니다."),
+
+    // 422: 같은 멱등성 키로 내용이 다른 주문을 보냄
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_ENTITY, "이미 다른 주문에 사용된 Idempotency-Key입니다.");
 
     private final HttpStatus status;
     private final String message;

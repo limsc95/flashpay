@@ -29,4 +29,13 @@ class OrderTest {
 
         assertThatThrownBy(order::cancel).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void 회원_상품_수량이_모두_같아야_같은_요청이다() {
+        Order order = Order.create(1L, 2L, 3, 10_000, "key-1");
+
+        assertThat(order.isSameRequest(1L, 2L, 3)).isTrue();
+        assertThat(order.isSameRequest(1L, 2L, 4)).isFalse();
+        assertThat(order.isSameRequest(9L, 2L, 3)).isFalse();
+    }
 }

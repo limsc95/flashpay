@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.flashpay.orderapi.order.dto.OrderCreateRequest;
+import com.flashpay.orderapi.order.dto.OrderCreateResult;
 import com.flashpay.orderapi.order.dto.OrderResponse;
 import com.flashpay.orderapi.order.service.OrderService;
 
@@ -34,9 +35,13 @@ public class OrderController {
             String idempotencyKey,
             @Valid @RequestBody OrderCreateRequest request) {
 
-        OrderResponse response = orderService.createOrder(idempotencyKey, request);
-        return ResponseEntity
-                .created(URI.create("/orders/" + response.orderId()))
-                .body(response);
+        OrderCreateResult result = orderService.createOrder(idempotencyKey, request);
+        OrderResponse order = result.order();
+
+        // 새로 만들었으면 201, 같은 키 재요청이면 기존 주문을 200으로
+        if (result.created()) {
+            return ResponseEntity.created(URI.create("/orders/" + order.orderId())).body(order);
+        }
+        return ResponseEntity.ok(order);
     }
 }
