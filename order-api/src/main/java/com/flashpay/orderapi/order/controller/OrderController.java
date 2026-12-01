@@ -1,0 +1,42 @@
+package com.flashpay.orderapi.order.controller;
+
+import java.net.URI;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.flashpay.orderapi.order.dto.OrderCreateRequest;
+import com.flashpay.orderapi.order.dto.OrderResponse;
+import com.flashpay.orderapi.order.service.OrderService;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/orders")
+@RequiredArgsConstructor
+public class OrderController {
+
+    private final OrderService orderService;
+
+    // 클라이언트가 요청마다 UUID 같은 키를 만들어 보내고, 재시도할 때는 같은 키를 그대로 보낸다
+    @PostMapping
+    public ResponseEntity<OrderResponse> createOrder(
+            @RequestHeader("Idempotency-Key")
+            @NotBlank(message = "Idempotency-Key 헤더가 비어 있습니다.")
+            @Size(max = 64, message = "Idempotency-Key는 64자 이하여야 합니다.")
+            String idempotencyKey,
+            @Valid @RequestBody OrderCreateRequest request) {
+
+        OrderResponse response = orderService.createOrder(idempotencyKey, request);
+        return ResponseEntity
+                .created(URI.create("/orders/" + response.orderId()))
+                .body(response);
+    }
+}
