@@ -22,7 +22,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ProblemDetail handleBusinessException(BusinessException e) {
-        log.info("business exception: code={}, message={}", e.getErrorCode(), e.getMessage());
+        // 품절 같은 정상적인 실패도 여기로 온다. 부하 상황에서 로그가 병목이 되지 않게 debug로 둔다
+        log.debug("business exception: code={}, message={}", e.getErrorCode(), e.getMessage());
         return toProblemDetail(e.getErrorCode(), e.getMessage());
     }
 
