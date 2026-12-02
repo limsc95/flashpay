@@ -4,6 +4,9 @@ import java.time.LocalDateTime;
 
 import com.flashpay.orderapi.global.entity.BaseTimeEntity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -44,6 +47,7 @@ public class OutboxEvent extends BaseTimeEntity {
     private String payload;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // MySQL enum 타입 대신 varchar로 매핑
     @Column(nullable = false, length = 20)
     private OutboxStatus status;
 

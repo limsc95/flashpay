@@ -11,7 +11,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: update   # 2주차에 Flyway로 교체
+      ddl-auto: validate   # 테이블은 Flyway(db/migration)로 관리, 엔티티와 다르면 앱이 안 뜸
   data:
     redis:
       host: localhost
