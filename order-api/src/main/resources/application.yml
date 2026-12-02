@@ -31,3 +31,5 @@ management:
 flashpay:
   sample-data:
     enabled: true
+  stock:
+    strategy: pessimistic   # pessimistic(비관적 락) 또는 redis

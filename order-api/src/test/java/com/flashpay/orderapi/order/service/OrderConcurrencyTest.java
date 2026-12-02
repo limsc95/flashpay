@@ -31,12 +31,15 @@ import com.flashpay.orderapi.order.dto.OrderCreateResult;
 import com.flashpay.orderapi.order.repository.OrderRepository;
 import com.flashpay.orderapi.product.domain.Product;
 import com.flashpay.orderapi.product.repository.ProductRepository;
+import com.flashpay.orderapi.product.repository.RedisStockRepository;
 
-// 로컬 Docker MySQL을 그대로 쓴다. 5주차에 Testcontainers로 바꿀 예정
+// 같은 테스트를 재고 차감 방식별로 돌린다
+// -> PessimisticLockOrderConcurrencyTest, RedisStockOrderConcurrencyTest
+// 로컬 Docker MySQL, Redis를 그대로 쓴다. 5주차에 Testcontainers로 바꿀 예정
 // 여러 스레드가 각자 커밋해야 해서 @Transactional 롤백 대신 @AfterEach에서 직접 지운다
 @SpringBootTest
 @TestPropertySource(properties = "flashpay.sample-data.enabled=false")
-class OrderConcurrencyTest {
+abstract class OrderConcurrencyTest {
 
     @Autowired
     private OrderService orderService;
@@ -46,6 +49,8 @@ class OrderConcurrencyTest {
     private ProductRepository productRepository;
     @Autowired
     private MemberRepository memberRepository;
+    @Autowired
+    private RedisStockRepository redisStockRepository;
     @Autowired
     private Clock clock;
 
@@ -63,6 +68,7 @@ class OrderConcurrencyTest {
         if (productId != null) {
             orderRepository.deleteAll(orderRepository.findAllByProductId(productId));
             productRepository.deleteById(productId);
+            redisStockRepository.delete(productId);
         }
         memberRepository.deleteById(memberId);
     }
@@ -94,6 +100,7 @@ class OrderConcurrencyTest {
         assertThat(outOfStock.get()).isEqualTo(50);
         assertThat(stockOf(productId)).isZero();
         assertThat(orderRepository.countByProductId(productId)).isEqualTo(50);
+        assertRedisStockMatchesDb();
     }
 
     @Test
@@ -117,6 +124,7 @@ class OrderConcurrencyTest {
         assertThat(results.stream().map(r -> r.order().orderId()).distinct()).hasSize(1);
         assertThat(stockOf(productId)).isEqualTo(9);
         assertThat(orderRepository.countByProductId(productId)).isEqualTo(1);
+        assertRedisStockMatchesDb();
     }
 
     private Long createProductOnSale(int stock) {
@@ -126,6 +134,14 @@ class OrderConcurrencyTest {
 
     private OrderCreateRequest request(int quantity) {
         return new OrderCreateRequest(memberId, productId, quantity);
+    }
+
+    // Redis 방식일 때만 키가 생긴다. 키가 있으면 DB 재고와 같아야 한다
+    private void assertRedisStockMatchesDb() {
+        Integer cached = redisStockRepository.get(productId);
+        if (cached != null) {
+            assertThat(cached).isEqualTo(stockOf(productId));
+        }
     }
 
     private int stockOf(Long id) {
