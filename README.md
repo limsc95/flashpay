@@ -8,8 +8,9 @@
 
 | 과제 | 접근 방법 | 상태 |
 | --- | --- | --- |
-| 중복 주문 방지 | `Idempotency-Key` 헤더와 DB 유니크 제약 | 예정 |
-| 선착순 재고 정합성 | DB 비관적 락으로 시작해 Redis 원자 차감으로 개선, k6로 비교 | 예정 |
+| 중복 주문 방지 | `Idempotency-Key` 헤더와 DB 유니크 제약, 동시 요청은 유니크 위반을 잡아 기존 주문 반환 | 완료 |
+| 선착순 재고 정합성 | 비관적 락과 Redis(Lua) 차감을 설정으로 선택, 재고 50개에 100명 동시 주문 테스트 통과 | 완료 |
+| 선착순 처리량 | 품절 요청이 DB를 거치지 않도록 Redis를 앞단에 두어 처리량 2.6배 ([측정 결과](k6/README.md)) | 완료 |
 | 결제 연동 | 토스페이먼츠 테스트 키, 실패 시 재고 복구 | 예정 |
 | 이벤트 유실 방지 | Transactional Outbox 패턴으로 DB 커밋 후에만 Kafka 발행 | 예정 |
 | 중복 소비 방지 | `processed_event` 테이블로 컨슈머 멱등 처리, 실패 메시지는 DLT | 예정 |
@@ -143,12 +144,15 @@ curl localhost:8080/actuator/health
 
 로컬 실행 시 샘플 데이터(회원 1명, 상품 3개)가 자동으로 들어갑니다. `flashpay.sample-data.enabled=false`로 끌 수 있습니다.
 
+재고 차감 방식은 `flashpay.stock.strategy`로 고릅니다: `pessimistic`(DB 비관적 락) 또는 `redis`(Redis 선차감).
+
 ## API
 
 | Method | URL | 설명 |
 | --- | --- | --- |
 | GET | `/products?page=0&size=20` | 상품 목록 조회 |
 | GET | `/products/{productId}` | 상품 상세 조회 |
+| POST | `/orders` | 주문 생성 (`Idempotency-Key` 헤더 필수). 새 주문 201, 같은 키 재요청 200 |
 
 상품 응답의 `saleStatus`는 현재 시각과 재고를 기준으로 `UPCOMING`, `ON_SALE`, `SOLD_OUT` 중 하나입니다.
 
@@ -167,7 +171,7 @@ curl localhost:8080/actuator/health
 ## 진행 현황
 
 - [x] 1주차: 멀티모듈 구성, Docker Compose, 엔티티, 상품 조회 API
-- [ ] 2주차: 주문 생성, 멱등성, 재고 동시성 (비관적 락, Redis 비교)
+- [x] 2주차: 주문 생성, 멱등성, 재고 동시성 (비관적 락, Redis 비교), Flyway, k6 부하 테스트
 - [ ] 3주차: 토스페이먼츠 결제 연동
 - [ ] 4주차: Kafka, Outbox, 포인트 적립 컨슈머
 - [ ] 5주차: 정산 배치, Testcontainers 통합 테스트

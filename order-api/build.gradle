@@ -20,6 +20,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     runtimeOnly 'org.flywaydb:flyway-mysql'
 
+    // cache
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+
     // messaging
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
 

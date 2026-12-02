@@ -14,15 +14,15 @@ public class RedisStockRepository {
 
     private static final String KEY_PREFIX = "stock:product:";
 
-    // 키가 없으면 DB 재고로 초기화 -> 재고가 충분하면 차감하고 1, 부족하면 0
+    // 키 없음 -1, 재고 부족 0, 차감 성공 1
     // 확인과 차감을 스크립트 하나로 묶어서 Redis 안에서 한 번에(원자적으로) 실행된다
     private static final RedisScript<Long> DECREASE_SCRIPT = RedisScript.of("""
-            if redis.call('EXISTS', KEYS[1]) == 0 then
-                redis.call('SET', KEYS[1], ARGV[2])
+            local stock = redis.call('GET', KEYS[1])
+            if not stock then
+                return -1
             end
-            local stock = tonumber(redis.call('GET', KEYS[1]))
             local quantity = tonumber(ARGV[1])
-            if stock < quantity then
+            if tonumber(stock) < quantity then
                 return 0
             end
             redis.call('DECRBY', KEYS[1], quantity)
@@ -31,14 +31,17 @@ public class RedisStockRepository {
 
     private final StringRedisTemplate redisTemplate;
 
-    public boolean tryDecrease(Long productId, int quantity, int initialStock) {
-        Long result = redisTemplate.execute(
-                DECREASE_SCRIPT,
-                List.of(key(productId)),
-                String.valueOf(quantity),
-                String.valueOf(initialStock)
-        );
-        return result != null && result == 1L;
+    public StockDecreaseResult tryDecrease(Long productId, int quantity) {
+        Long result = redisTemplate.execute(DECREASE_SCRIPT, List.of(key(productId)), String.valueOf(quantity));
+        if (result == null || result == -1L) {
+            return StockDecreaseResult.NOT_INITIALIZED;
+        }
+        return result == 1L ? StockDecreaseResult.DECREASED : StockDecreaseResult.SOLD_OUT;
+    }
+
+    // 동시에 여러 요청이 초기화해도 처음 한 번만 들어간다 (SET NX)
+    public void initIfAbsent(Long productId, int stock) {
+        redisTemplate.opsForValue().setIfAbsent(key(productId), String.valueOf(stock));
     }
 
     public void increase(Long productId, int quantity) {
