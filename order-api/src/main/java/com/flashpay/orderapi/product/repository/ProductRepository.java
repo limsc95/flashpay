@@ -32,4 +32,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                and p.stockQuantity >= :quantity
             """)
     int decreaseStock(@Param("id") Long id, @Param("quantity") int quantity, @Param("now") LocalDateTime now);
+
+    // 결제 실패, 주문 만료, 취소 시 재고 복구
+    @Modifying
+    @Query("""
+            update Product p
+               set p.stockQuantity = p.stockQuantity + :quantity,
+                   p.version = p.version + 1,
+                   p.updatedAt = :now
+             where p.id = :id
+            """)
+    int increaseStock(@Param("id") Long id, @Param("quantity") int quantity, @Param("now") LocalDateTime now);
 }

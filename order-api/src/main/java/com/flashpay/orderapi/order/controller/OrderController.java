@@ -3,6 +3,8 @@ package com.flashpay.orderapi.order.controller;
 import java.net.URI;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -43,5 +45,11 @@ public class OrderController {
             return ResponseEntity.created(URI.create("/orders/" + order.orderId())).body(order);
         }
         return ResponseEntity.ok(order);
+    }
+
+    // 결제 후 주문 상태 확인용
+    @GetMapping("/{orderId}")
+    public OrderResponse getOrder(@PathVariable Long orderId) {
+        return orderService.getOrder(orderId);
     }
 }

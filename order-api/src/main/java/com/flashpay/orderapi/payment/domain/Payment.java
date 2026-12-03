@@ -56,19 +56,20 @@ public class Payment extends BaseTimeEntity {
 
     private LocalDateTime approvedAt;
 
-    private Payment(Long orderId, long amount) {
+    private Payment(Long orderId, String paymentKey, long amount) {
         this.orderId = orderId;
+        this.paymentKey = paymentKey;
         this.amount = amount;
         this.status = PaymentStatus.READY;
     }
 
-    public static Payment ready(Long orderId, long amount) {
-        return new Payment(orderId, amount);
+    // PG 승인 요청 직전에 만든다. order_id 유니크 제약 때문에 같은 주문으로 두 번 승인 요청이 나가지 않는다
+    public static Payment ready(Long orderId, String paymentKey, long amount) {
+        return new Payment(orderId, paymentKey, amount);
     }
 
-    public void approve(String paymentKey, String method, LocalDateTime approvedAt) {
+    public void approve(String method, LocalDateTime approvedAt) {
         requireStatus(PaymentStatus.READY);
-        this.paymentKey = paymentKey;
         this.method = method;
         this.approvedAt = approvedAt;
         this.status = PaymentStatus.DONE;

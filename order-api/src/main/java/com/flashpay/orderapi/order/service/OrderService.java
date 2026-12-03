@@ -39,6 +39,12 @@ public class OrderService {
         }
     }
 
+    public OrderResponse getOrder(Long orderId) {
+        return orderRepository.findById(orderId)
+                .map(OrderResponse::from)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+    }
+
     private OrderResponse toReplayResponse(Order order, OrderCreateRequest request) {
         if (!order.isSameRequest(request.memberId(), request.productId(), request.quantity())) {
             throw new BusinessException(ErrorCode.IDEMPOTENCY_KEY_REUSED);

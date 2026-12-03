@@ -1,5 +1,7 @@
 package com.flashpay.orderapi.order.domain;
 
+import java.util.UUID;
+
 import com.flashpay.orderapi.global.entity.BaseTimeEntity;
 
 import org.hibernate.annotations.JdbcTypeCode;
@@ -23,7 +25,10 @@ import lombok.NoArgsConstructor;
  * 주문 처리에 회원, 상품 엔티티 전체가 필요하지 않고, 나중에 서비스를 나눌 때 경계가 깔끔해진다.
  */
 @Entity
-@Table(name = "orders", uniqueConstraints = @UniqueConstraint(name = "uk_orders_idempotency_key", columnNames = "idempotency_key"))
+@Table(name = "orders", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_orders_idempotency_key", columnNames = "idempotency_key"),
+        @UniqueConstraint(name = "uk_orders_payment_order_id", columnNames = "payment_order_id")
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Order extends BaseTimeEntity {
@@ -53,12 +58,17 @@ public class Order extends BaseTimeEntity {
     @Column(nullable = false, length = 64)
     private String idempotencyKey;
 
+    // PG에 넘기는 주문번호. DB id 대신 UUID를 써서 외부에 순번이 노출되지 않고, DB를 초기화해도 겹치지 않는다
+    @Column(nullable = false, length = 64)
+    private String paymentOrderId;
+
     private Order(Long memberId, Long productId, int quantity, long amount, String idempotencyKey) {
         this.memberId = memberId;
         this.productId = productId;
         this.quantity = quantity;
         this.amount = amount;
         this.idempotencyKey = idempotencyKey;
+        this.paymentOrderId = UUID.randomUUID().toString();
         this.status = OrderStatus.PENDING;
     }
 
